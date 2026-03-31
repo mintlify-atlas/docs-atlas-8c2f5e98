@@ -1,0 +1,133 @@
+---
+title: "Patent data schema"
+description: "The structure of patent records in DATA_PATENTS.AI."
+keywords: ["patent schema", "patent fields", "data structure", "JSON", "embedding", "IPC", "CPC"]
+---
+
+Every patent in DATA_PATENTS.AI is a plain JavaScript object. This page documents every field the platform reads or writes, what each field controls in the UI, and how the platform behaves when a field is absent.
+
+## Fields
+
+<ResponseField name="id" type="string" required>
+  The patent identifier — for example, `"US10234567B2"`. The `id` is used as the primary key throughout the app: it drives deduplication, selection tracking, and URL construction.
+
+  The first two uppercase letters of the `id` are also used as the country code when no explicit `country` field is present. For example, an `id` starting with `"US"` maps to the United States.
+
+  If no explicit `url` field is provided, the patent card links to:
+
+  ```
+  https://patents.google.com/patent/{id}/en
+  ```
+
+  where `{id}` is the `id` value with all non-alphanumeric characters stripped and uppercased.
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  The invention title — for example, `"Transparent photovoltaic nanostructure for glass substrates"`. Displayed prominently on the patent card and in the reports detail section. The database table also shows this field in the **Título** column.
+</ResponseField>
+
+<ResponseField name="abstract" type="string" required>
+  A prose description of the invention. Shown as the body text on the patent card (truncated to three lines) and in full inside the **Detalle de Alta Protección** report section.
+
+  The abstract is also used by the keyword fallback search engine. When a patent has no embedding, the search engine scans the `abstract` text for matching query words.
+</ResponseField>
+
+<ResponseField name="assignee" type="string">
+  The organization or individual holding the patent — for example, `"Acme Solar Corp"`. Displayed in small text at the bottom of the patent card and in the **Asignado a** column of the database table. Used to compute the top assignees chart in the Reports view.
+
+  When absent, displays as `"Unknown Assignee"` in the UI.
+</ResponseField>
+
+<ResponseField name="date" type="string">
+  Publication date in `YYYY-MM-DD` format — for example, `"2021-03-15"`. The year component (`date.split('-')[0]`) drives the **Línea de Tiempo de Publicaciones** chart in the Reports view and the **Período** summary in the executive summary block.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  The current standing of the patent. Controls the color of the status badge on the patent card and in the database table:
+
+  | Value | Badge color |
+  |---|---|
+  | `"Activo"` | Green |
+  | `"Pendiente"` | Amber |
+  | Any other value | Slate |
+
+  The default dataset sets every record to `"Activo"`.
+</ResponseField>
+
+<ResponseField name="tags" type="string[]">
+  An array of topic strings — for example, `["solar", "nanotech", "flexible"]`. Tags are displayed as small `#tag` badges at the bottom of the patent card. The database table shows up to two tags per row.
+
+  Tags also influence clustering in the semantic map view. Records with common tags tend to group together on the map.
+
+  Set to `[]` (empty array) by default in the built-in dataset.
+</ResponseField>
+
+<ResponseField name="country" type="string">
+  An explicit two-letter country code — for example, `"US"`, `"EP"`, or `"WO"`. When present, this field takes precedence over the country inferred from the patent `id`.
+
+  When absent, the platform extracts the country from the first two uppercase letters of the `id` using the same `COUNTRY_MAP` lookup. See [Country analysis](/data/country-analysis) for the full list of recognized codes.
+</ResponseField>
+
+<ResponseField name="url" type="string">
+  A direct URL to the patent source — for example, a link to Espacenet or Lens.org. When present, the external link icon on the patent card navigates to this URL.
+
+  When absent, the link is constructed automatically as `https://patents.google.com/patent/{id}/en`.
+</ResponseField>
+
+<ResponseField name="ipc" type="string">
+  The International Patent Classification (IPC) or IPCR code — for example, `"H01L 31/042"`. Displayed as a badge in the **Clasificación IPCR / CPC** section of the Reports view when one or more selected patents carry this field.
+
+  Populated from the source `IPC` or `IPCR` key, whichever is present.
+</ResponseField>
+
+<ResponseField name="cpc" type="string">
+  The Cooperative Patent Classification (CPC) code — for example, `"Y02E 10/547"`. Displayed alongside `ipc` in the **Clasificación IPCR / CPC** report section.
+</ResponseField>
+
+<ResponseField name="claims" type="string">
+  The full claims text of the patent. Not rendered directly in the UI, but included in the text the keyword fallback search engine scans when the patent has no embedding.
+</ResponseField>
+
+<ResponseField name="embedding" type="number[]">
+  A 384-dimensional array of floating-point numbers representing the semantic meaning of the patent, generated by the `intfloat/multilingual-e5-small` model via the Hugging Face inference API.
+
+  ```js
+  [0.0231, -0.1402, 0.0887, /* ... 381 more values */]
+  ```
+
+  When present, cosine similarity between this vector and a query vector produces the **Relevancia** score shown on the patent card. When absent, the patent falls back to keyword-based scoring.
+
+  This field is never present in source JSON files — it is generated at runtime when you click **Vectorizar DB**. You do not need to provide it manually.
+</ResponseField>
+
+## Complete example
+
+The example below shows a patent object with every field populated:
+
+```json
+{
+  "id": "US10234567B2",
+  "title": "Transparent photovoltaic nanostructure for glass substrates",
+  "abstract": "A photovoltaic device comprising a nanostructured transparent conductive layer deposited on a glass substrate, enabling simultaneous light transmission and energy conversion.",
+  "assignee": "Acme Solar Corp",
+  "date": "2021-03-15",
+  "status": "Activo",
+  "tags": ["solar", "nanotech", "transparent"],
+  "country": "US",
+  "url": "https://patents.google.com/patent/US10234567B2/en",
+  "ipc": "H01L 31/042",
+  "cpc": "Y02E 10/547",
+  "claims": "1. A photovoltaic device comprising: a glass substrate; a nanostructured transparent conductive oxide layer...",
+  "embedding": [0.0231, -0.1402, 0.0887, "...381 more values..."]
+}
+```
+
+The minimum viable record — enough for the UI to display the patent — requires only `id`, `title`, and `abstract`:
+
+```json
+{
+  "id": "EP3456789A1",
+  "title": "Perovskite-based solar cell with enhanced stability",
+  "abstract": "A solar cell comprising a perovskite light-absorbing layer with a protective coating that extends operational lifetime under humid conditions."
+}
+```

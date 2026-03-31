@@ -1,0 +1,109 @@
+---
+title: "Semantic search"
+description: "Find patents by meaning, not just keywords. Describe a technology in natural language and retrieve the most relevant patents ranked by vector similarity."
+keywords: ["semantic search", "cosine similarity", "embeddings", "patent search", "similarity score"]
+---
+
+The semantic search engine converts your natural language query into a vector embedding and compares it against every patent embedding in the database using cosine similarity. Results are ranked by how closely the meaning of your query matches the meaning of each patent — not by whether specific words appear.
+
+## How a search works
+
+<Steps>
+  <Step title="Write your query">
+    Type a description of a technology or invention into the search bar. For example:
+
+    ```
+    Nanotecnología para paneles solares transparentes
+    ```
+
+    You can write in Spanish or English. There is no special syntax — plain natural language is the intended input.
+  </Step>
+
+  <Step title="Query embedding is generated">
+    When you click **Analizar**, the platform sends your query text to the Hugging Face inference API (using the `intfloat/multilingual-e5-small` model). The API returns a 384-dimensional vector that encodes the semantic meaning of your description.
+
+    If you have already searched for the exact same query in this session, the cached embedding is reused and no API call is made.
+  </Step>
+
+  <Step title="Cosine similarity is computed">
+    The platform computes cosine similarity between your query embedding and the stored embedding of every patent in the database. Cosine similarity measures the angle between two vectors: a score of `1.0` means identical meaning, a score of `0.0` means unrelated.
+  </Step>
+
+  <Step title="Results are ranked and filtered">
+    Patents are sorted from highest to lowest similarity score. Any patent whose score falls below the **Similitud Mínima** threshold is excluded from the results list.
+  </Step>
+</Steps>
+
+## The search bar
+
+The search bar sits at the top of the **Centro de Inteligencia** dashboard. Its placeholder text reads:
+
+```
+Describe tu invención (ej: 'Nanotecnología para paneles solares transparentes')...
+```
+
+Press **Enter** or click **Analizar** to run the search. The button is disabled while a search is in progress and while the input is empty.
+
+## Similarity score
+
+Each patent card in the results list displays a **Relevancia** badge showing the match percentage — for example, **87%**. This is the cosine similarity between your query embedding and the patent's embedding, multiplied by 100 and rounded to the nearest integer.
+
+A score of **87%** means the semantic content of the patent is very close to what you described. Scores above 70% are typically strong matches. Scores below 30% indicate only partial or incidental overlap.
+
+<Info>
+  The similarity score reflects meaning, not surface-level keyword overlap. A patent about "photovoltaic nanostructures for glass substrates" can score above 80% on a query about "transparent solar panels" even if those exact words never appear in the patent text.
+</Info>
+
+## Similitud Mínima slider
+
+The **Similitud Mínima** slider appears in the filter bar below the search input. It controls the minimum score a patent must reach to appear in the results.
+
+| Setting | Effect |
+|---|---|
+| **0%** | All patents appear, including those with very weak matches |
+| **25%** (default) | Filters out near-zero matches while keeping borderline results |
+| **60–90%** | Only the strongest semantic matches appear |
+
+Drag the slider right to raise the threshold and narrow the results to the most relevant patents. Drag it left to lower the threshold and include a broader set of candidates.
+
+<Tip>
+  Start with the default threshold of 25% to see the full shape of the results, then raise it to 50–60% to focus on the top matches. If your query is very specific and returns few results, lower the threshold to expand the pool.
+</Tip>
+
+## Keyword fallback
+
+If a patent in the database has no embedding vector (it has not been vectorized yet), the search engine falls back to text-based scoring:
+
+- If the full query string appears verbatim in the patent's title, abstract, or claims, the patent receives a base score of **0.5**.
+- Each individual query word longer than 3 characters that appears in the patent text adds up to **0.4** to the score, proportional to the fraction of query words matched.
+
+Fallback scores are capped at approximately **0.9** and are not equivalent to cosine similarity. To get accurate vector scores for these patents, run **VECTORIZAR DATOS** from the top toolbar.
+
+## Query caching
+
+Within the same browser session, the platform caches the embedding for every query you run. If you submit the same query a second time — even after changing the **Similitud Mínima** threshold — the API is not called again. The cached embedding is used directly, and the **Motor** indicator shows `Cache` instead of `API`.
+
+This means you can freely adjust the slider and re-run the same query without consuming additional API calls.
+
+## Motor indicator
+
+The **Motor** badge in the filter bar shows which search engine handled the last query:
+
+| Value | Meaning |
+|---|---|
+| `API (PatentSBERTa)` | The Hugging Face inference API generated a fresh embedding |
+| `Cache` | The embedding was served from the in-session cache |
+| `Local` | No search has been run yet (default state), or demo mode is active and embeddings are generated locally |
+| `ERROR - Usando Fallback Local` | The API call failed; results are from text-based keyword matching only |
+
+When the source is `ERROR - Usando Fallback Local`, results are less precise. Check that your Hugging Face token is valid and that the API is reachable, then re-run the search.
+
+The indicator also shows the elapsed time in seconds — for example, `(1.43s)` — for API and cache queries.
+
+## Selecting patents for reports
+
+Each patent card has a checkbox in the top-left corner. Check a patent to add it to the selection set. The selection persists as you adjust the slider or re-run searches during the session.
+
+Selected patents are used to generate intelligence reports in the **Reportes** view. You can select any number of patents across multiple searches before switching to the reports view.
+
+To deselect a patent, uncheck its checkbox in the results list. There is no bulk-deselect button — deselect patents one at a time by unchecking each card.

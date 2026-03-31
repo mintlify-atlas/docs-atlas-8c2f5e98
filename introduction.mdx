@@ -1,0 +1,59 @@
+---
+title: "Introduction"
+description: "DATA_PATENTS.AI is an AI-powered patent semantic search and intelligence platform. Discover, analyze, and report on patents using vector embeddings and cosine similarity."
+---
+
+DATA_PATENTS.AI transforms patent research by replacing keyword guessing with natural language understanding. Describe your invention in plain terms and the platform surfaces the most semantically relevant patents from the database — ranked by vector similarity, not just word overlap.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get the app running locally in under five minutes
+  </Card>
+  <Card title="Semantic Search" icon="magnifying-glass" href="/features/semantic-search">
+    Learn how AI-powered search works and how to use it effectively
+  </Card>
+  <Card title="AI & Embeddings" icon="brain" href="/ai/how-it-works">
+    Understand the vector embedding engine behind the platform
+  </Card>
+  <Card title="Import Patents" icon="database" href="/data/importing-patents">
+    Add your own patent data to the platform
+  </Card>
+</CardGroup>
+
+## What you can do
+
+<CardGroup cols={2}>
+  <Card title="Semantic Search" icon="magnifying-glass-chart">
+    Describe an invention in natural language and retrieve the closest matching patents by vector similarity score
+  </Card>
+  <Card title="Semantic Map" icon="map">
+    Explore an interactive 2D cluster map that groups patents by technological domain — energy, bio/health, digital/tech, and materials
+  </Card>
+  <Card title="Patent Database" icon="table">
+    Browse the full patent inventory, filter by status, assignee, or tags, and import new patents via JSON
+  </Card>
+  <Card title="Intelligence Reports" icon="chart-bar">
+    Select patents and generate analytical reports covering keywords, geographic distribution, assignee rankings, and publication timelines
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Configure your Hugging Face token">
+    Open the app and enter your Hugging Face API token in the settings modal. The token is stored locally in your browser and used to generate embeddings.
+  </Step>
+  <Step title="Vectorize the patent database">
+    Click **VECTORIZAR DATOS** to generate embeddings for all patents in the database. This is a one-time operation — embeddings are cached in memory for the session.
+  </Step>
+  <Step title="Search with natural language">
+    Type a description of a technology or invention into the search bar and click **Analizar**. The platform returns patents ranked by semantic similarity.
+  </Step>
+  <Step title="Analyze and export">
+    Select patents from the results, switch to the **Reportes** view, and export a CSV or review the full intelligence dashboard.
+  </Step>
+</Steps>
+
+<Note>
+  DATA_PATENTS.AI also works in **demo mode** without a Hugging Face token, using local deterministic embeddings for immediate exploration.
+</Note>

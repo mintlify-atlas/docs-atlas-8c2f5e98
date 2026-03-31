@@ -1,0 +1,69 @@
+---
+title: "Country analysis"
+description: "View the geographic distribution of patents across patent offices in your dataset."
+keywords: ["country analysis", "geographic distribution", "patent offices", "country stats", "country code"]
+---
+
+The country analysis modal shows how the patents in your dataset are distributed across patent offices and countries of origin. You can use it to understand the geographic profile of a technology area at a glance.
+
+## How to open
+
+Click the **Patentes Activas** stat card on the main dashboard. The modal opens over the dashboard and shows the full distribution for the current in-session patent list.
+
+## What it shows
+
+The modal lists every country or patent office represented in the dataset, ranked from most to least patents. For each entry you see:
+
+- A flag emoji
+- The country or office name
+- The patent count
+- A percentage bar showing the share of the total
+
+The percentage is calculated as `(count / total) * 100`, rounded to one decimal place.
+
+The header confirms the total: `Distribución de las N patentes activas según su oficina de origen.`
+
+## How country codes are inferred
+
+Every patent record has its country determined by the following logic:
+
+1. If the patent has an explicit `country` field, that value is used as the two-letter code.
+2. If there is no `country` field, the platform reads the first two uppercase letters from the patent `id` using the regex `/^[A-Z]{2}/`.
+
+For example, a patent with `id: "US10234567B2"` and no `country` field is assigned country code `"US"`. A patent with `country: "EP"` is assigned `"EP"` regardless of what the `id` starts with.
+
+<Note>
+  The `getCountryStats` function used by the country analysis modal always reads from the patent `id` — it does not check the `country` field. To ensure the modal reflects your intended country, make sure the `id` starts with the correct two-letter prefix, or rely on the `country` field when viewing distribution in the **Reports** view, which does check both.
+</Note>
+
+If the two-letter prefix is not in the known country map, the platform falls back to the name `"Internacional"`.
+
+## Recognized patent office prefixes
+
+| Code | Office / Country |
+|---|---|
+| `US` | United States Patent and Trademark Office |
+| `EP` | European Patent Office |
+| `WO` | WIPO (international PCT applications) |
+| `DE` | Germany |
+| `CN` | China |
+| `JP` | Japan |
+| `GB` | United Kingdom |
+| `FR` | France |
+| `KR` | South Korea |
+| `CA` | Canada |
+| `AU` | Australia |
+| `ES` | Spain |
+| `MX` | Mexico |
+| `BR` | Brazil |
+| `IN` | India |
+| `RU` | Russia |
+| `TW` | Taiwan |
+
+Any prefix not in this list displays as `"Internacional"` with a white flag.
+
+## Country distribution in reports
+
+The **Reportes** view includes a separate **Distribución por País** chart for your currently selected patents. It shows the top five countries by count, with percentage bars, and uses both the `country` field and the `id` prefix (preferring `country` when set) to determine each patent's origin.
+
+This is useful for comparing the geographic focus of a specific subset of patents — for example, all patents returned by a semantic search — against the full dataset distribution shown in the country analysis modal.

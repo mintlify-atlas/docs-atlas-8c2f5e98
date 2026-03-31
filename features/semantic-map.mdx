@@ -1,0 +1,67 @@
+---
+title: "Semantic map"
+description: "Visualize patent clusters across technological domains. Navigate an interactive 2D map that groups patents by topic area and lets you jump directly to any patent card."
+keywords: ["semantic map", "patent clusters", "visualization", "technology domains", "patent exploration"]
+---
+
+The semantic map renders every patent in the current results list as a colored dot on a 2D canvas, organized into four broad technological clusters. It gives you a spatial overview of the patent landscape before you read individual cards — letting you spot concentrations, outliers, and domain boundaries at a glance.
+
+<Note>
+  The map is visible only on medium-size screens and larger (`md:block`). On mobile devices it is hidden to preserve screen space.
+</Note>
+
+## Cluster zones
+
+Each patent is assigned to one of four spatial regions based on its tags and title keywords:
+
+| Cluster zone | Keywords that trigger placement | Canvas position |
+|---|---|---|
+| **Energy / Solar / Battery** | `energía`, `solar`, `fuel`, `batería`, `electric` | Bottom-left |
+| **Bio / Medical / Health** | `bio`, `médico`, `salud`, `farma`, `virus` | Top-right |
+| **Tech / AI / Cyber / Robotics** | `tech`, `data`, `ia`, `cyber`, `robótica`, `dron` | Bottom-right |
+| **Materials / Water / Eco** | `material`, `agua`, `eco`, `clim` | Top-left |
+
+If a patent's tags and title do not match any of the above terms, it is placed near the center of the canvas. Within each zone, a deterministic offset based on the patent ID scatters dots so they do not all stack on the exact same coordinate.
+
+<Tip>
+  Use the map to identify clusters before reading individual patents. A dense group in the Energy zone, for example, tells you the search returned many battery or solar patents — useful context for adjusting your query specificity before diving into the list.
+</Tip>
+
+## Dot color coding
+
+The color of each dot indicates the patent's primary domain:
+
+| Color | Domain |
+|---|---|
+| Blue | Digital / Tech |
+| Green | Energy / Materials |
+| Purple | Bio / Health |
+
+A dot glows with a soft shadow matching its color, making clusters visually distinct even at low zoom levels.
+
+## Navigation and interaction
+
+**Scroll to zoom** — Scroll up on the map canvas to zoom in, scroll down to zoom out. The zoom range is **0.5× to 4×**.
+
+**Click and drag to pan** — Hold the mouse button and drag to move the viewport. This is useful when zoomed in to explore a dense cluster.
+
+**Reset button** — Click the reset icon (the maximize/expand icon in the top-right of the map panel) to snap the zoom back to 1× and return the pan position to the origin. You can also use the **+** and **−** buttons to step zoom in or out by 0.5× increments.
+
+## Clicking a dot
+
+Clicking a dot triggers two actions simultaneously:
+
+1. The main results list below the map **smooth-scrolls** to the corresponding patent card, centering it in the viewport.
+2. The patent card briefly **scales up to 102%** and then springs back to normal size over 300 ms, acting as a visual pulse to confirm which card you navigated to.
+
+This lets you visually locate a patent on the map and immediately read its full card without manually scanning the list.
+
+## Hover tooltip
+
+Hovering over a dot for a moment reveals a tooltip that shows:
+
+- The patent's **ID** (in blue)
+- The patent's **title** (truncated at 150 characters)
+- The label **Click para ver**, confirming the dot is interactive
+
+The tooltip appears above the dot and disappears when you move the cursor away. It does not interfere with panning — the click-and-drag behavior only activates when you move the mouse while holding the button down.

@@ -1,0 +1,110 @@
+---
+title: "Local demo mode"
+description: "Explore the platform without a Hugging Face API token using deterministic local embeddings."
+keywords: ["demo mode", "local embeddings", "offline", "deterministic", "no token"]
+---
+
+Demo mode lets you explore every part of DATA_PATENTS.AI — search, the semantic map, the patent database, and reports — without a Hugging Face API token. The app generates embeddings entirely in the browser using a deterministic algorithm.
+
+<Tip>
+  Try demo mode first to get familiar with the interface before setting up a Hugging Face token. You can switch to API mode at any time.
+</Tip>
+
+## Enabling demo mode
+
+Demo mode is controlled by a single constant in `src/services/huggingFace.js`:
+
+```js
+const USE_DEMO_MODE = true; // Change to false to use the Hugging Face API
+```
+
+When `USE_DEMO_MODE` is `true`, all calls to `getEmbeddings()` bypass the API and invoke `generateLocalEmbedding()` from `src/services/localEmbeddings.js` instead. A simulated 100 ms delay is added so the loading state behaves like a real network call.
+
+The **Motor** indicator in the search bar displays **Local** when demo mode is active.
+
+## How local embeddings are generated
+
+The `generateLocalEmbedding` function produces a 384-dimensional vector from any input string using only browser-native math — no network request, no model weights.
+
+<Steps>
+  <Step title="Normalize the text">
+    The input is converted to lowercase and stripped of leading and trailing whitespace.
+
+    ```js
+    const normalized = text.toLowerCase().trim();
+    ```
+  </Step>
+  <Step title="Compute a deterministic hash">
+    A 32-bit integer hash is computed by iterating over each character code:
+
+    ```js
+    let hash = 0;
+    for (let i = 0; i < normalized.length; i++) {
+        const char = normalized.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // truncate to 32-bit integer
+    }
+    const seed = Math.abs(hash);
+    ```
+
+    The same string always produces the same `seed`.
+  </Step>
+  <Step title="Build a seeded pseudo-random function">
+    The seed drives a deterministic number generator based on `Math.sin`:
+
+    ```js
+    const random = (index) => {
+        const x = Math.sin(seed + index) * 10000;
+        return x - Math.floor(x); // fractional part, range [0, 1)
+    };
+    ```
+  </Step>
+  <Step title="Fill the 384-dimensional vector">
+    Each of the 384 dimensions is computed from four weighted influences:
+
+    ```js
+    const charInfluence     = normalized.charCodeAt(i % normalized.length) / 255;
+    const lengthInfluence   = (normalized.length % 100) / 100;
+    const positionInfluence = i / VECTOR_SIZE;
+    const randomInfluence   = random(i);
+
+    vector[i] = (
+        charInfluence     * 0.3 +
+        lengthInfluence   * 0.2 +
+        positionInfluence * 0.2 +
+        randomInfluence   * 0.3
+    ) - 0.5;
+    ```
+
+    The `-0.5` shift centers values around zero.
+  </Step>
+  <Step title="L2-normalize the vector">
+    The vector is divided by its magnitude so that its length equals 1. This is required for cosine similarity to work correctly.
+
+    ```js
+    const magnitude = Math.sqrt(vector.reduce((sum, val) => sum + val * val, 0));
+    return vector.map(val => val / magnitude);
+    ```
+  </Step>
+</Steps>
+
+## Key property: determinism
+
+Because the algorithm is a pure function of the input string, the same text always produces the same vector. This means search results in demo mode are **repeatable and stable** — refreshing the page or rerunning the same query returns the same ranked list.
+
+## Limitations
+
+<Warning>
+  Demo mode search quality is significantly lower than API mode. Local embeddings do not capture semantic meaning. Two phrases that describe the same invention but share few characters or have different lengths will score poorly against each other, even if a real embedding model would rank them as nearly identical. Use demo mode to explore the UI only — switch to Hugging Face API mode for any real patent research.
+</Warning>
+
+The local algorithm scores patents by mathematical proximity of character codes, string length, and position — not by conceptual similarity. Searches for synonyms, cross-language queries, and related-but-differently-worded concepts will not surface relevant results.
+
+## Switching to API mode
+
+To enable full semantic search:
+
+1. Set `USE_DEMO_MODE = false` in `src/services/huggingFace.js`
+2. Obtain a Hugging Face Read token (see [Hugging Face integration](/ai/huggingface-integration))
+3. Enter the token in the app's settings modal
+4. Click **VECTORIZAR DATOS** to generate real embeddings for the patent database

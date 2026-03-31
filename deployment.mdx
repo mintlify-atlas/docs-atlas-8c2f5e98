@@ -1,0 +1,94 @@
+---
+title: "Deployment"
+description: "Build and deploy DATA_PATENTS.AI to production"
+---
+
+DATA_PATENTS.AI is a fully static React application. There is no backend server — all processing happens in the browser, with API calls made directly to Hugging Face from the client side.
+
+## Build for production
+
+Run the build command to compile and bundle the application into the `dist/` directory:
+
+```bash
+npm run build
+```
+
+Vite outputs optimized static assets to `dist/`:
+
+```
+dist/
+├── index.html
+└── assets/
+    ├── index-[hash].js
+    └── index-[hash].css
+```
+
+### Preview the production build locally
+
+Before deploying, verify the build locally with:
+
+```bash
+npm run preview
+```
+
+This serves the `dist/` directory at `http://localhost:4173`. It does **not** start the Vite dev server.
+
+<Warning>
+  The Vite dev proxy (`/api/hf` → `https://router.huggingface.co`) only runs during `npm run dev`. The production build and preview server do **not** include this proxy. In production, API requests go directly from the browser to Hugging Face. If your deployment environment or users are behind a firewall that blocks outbound requests to `router.huggingface.co`, those requests will fail.
+</Warning>
+
+## Deploy to Vercel
+
+The repository includes a `vercel.json` that configures SPA routing and static asset caching automatically.
+
+<Steps>
+  <Step title="Install the Vercel CLI">
+    ```bash
+    npm i -g vercel
+    ```
+  </Step>
+  <Step title="Log in to Vercel">
+    ```bash
+    vercel login
+    ```
+  </Step>
+  <Step title="Deploy">
+    Run from the project root:
+
+    ```bash
+    vercel --prod
+    ```
+
+    Vercel detects the Vite framework, runs `npm run build`, and serves the `dist/` output.
+  </Step>
+</Steps>
+
+The included `vercel.json` does two things:
+
+- **SPA rewrites** — all routes fall through to `index.html` so client-side routing works correctly after a hard refresh.
+- **Asset caching** — files under `/assets/` are served with a one-year `Cache-Control: immutable` header, matching Vite's content-hash filenames.
+
+You do not need to modify `vercel.json` for a standard deployment.
+
+## Other static hosting options
+
+Because the output is plain HTML, CSS, and JavaScript, you can host `dist/` on any static host:
+
+| Provider | Deploy command |
+| --- | --- |
+| Netlify | `netlify deploy --prod --dir=dist` |
+| GitHub Pages | Push `dist/` to the `gh-pages` branch |
+| AWS S3 + CloudFront | `aws s3 sync dist/ s3://your-bucket` |
+| Cloudflare Pages | Connect your repo; set build command to `npm run build` and output to `dist` |
+
+<Note>
+  For providers other than Vercel, configure your own SPA fallback rule so that all paths serve `index.html`. Without this, navigating directly to a route (e.g. `/search`) returns a 404.
+</Note>
+
+## No backend required
+
+DATA_PATENTS.AI has no server-side component. There is no database, no API gateway, and no Node.js process to keep running. Once `dist/` is deployed:
+
+- The browser loads the React app from static files.
+- Hugging Face API calls are made directly from the user's browser using the token they provide in the UI.
+- Patent data is held in memory for the duration of the session.

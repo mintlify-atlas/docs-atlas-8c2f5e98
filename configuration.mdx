@@ -1,0 +1,90 @@
+---
+title: "Configuration"
+description: "Configure your Hugging Face token and search settings in DATA_PATENTS.AI."
+keywords: ["configuration", "hugging face", "token", "api key", "similarity threshold", "demo mode", "vectorization"]
+---
+
+## Hugging Face API token
+
+DATA_PATENTS.AI uses the Hugging Face Inference API to generate vector embeddings for both patent records and your search queries. You need a personal API token to use this feature.
+
+### Get a token
+
+1. Sign in or create a free account at [huggingface.co](https://huggingface.co).
+2. Go to [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
+3. Click **New token**, enter a name, choose the **Read** role, and click **Generate a token**.
+4. Copy the token — you will not be able to view it again after closing the dialog.
+
+### Enter your token in the app
+
+Click the gear icon in the top-right corner of the app to open the **Configuración Inicial** modal. Paste your token into the **Access Token (Read)** field and click **Conectar y Continuar**. The app validates the token immediately by making a test request to the API.
+
+<Info>
+  Your token is saved exclusively in your browser's `localStorage` under the key `hf_token`. It is never sent to any server other than Hugging Face's own API endpoint (`https://router.huggingface.co`). No third party, including the DATA_PATENTS.AI project, ever receives your token.
+</Info>
+
+### Update or remove your token
+
+To replace a token, open the **Configuración Inicial** modal again and paste a new token. To remove it entirely, clear the field and save — the app calls `localStorage.removeItem('hf_token')` and reverts to demo mode.
+
+<Warning>
+  If your token is invalid or has been revoked, you will see authentication errors (HTTP 401) when searching or vectorizing. Open [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) to verify that the token is still active and has the **Read** role.
+</Warning>
+
+---
+
+## Search settings
+
+### Minimum similarity threshold
+
+The **Similitud Mínima** slider in the search bar controls the lowest cosine similarity score a patent must reach to appear in results.
+
+| Value | Behavior |
+|---|---|
+| 0% | Returns all patents, ordered by similarity (no filtering) |
+| 25% (default) | Filters out weak matches — a good starting point for most queries |
+| 50–90% | Returns only patents with strong semantic overlap |
+
+Drag the slider left to broaden results when a query returns too few patents. Drag it right to narrow results when too many low-relevance patents appear.
+
+The current threshold is displayed as a percentage next to the slider and takes effect on the next search you run.
+
+---
+
+## Demo mode vs API mode
+
+DATA_PATENTS.AI has two operating modes that are selected automatically based on whether a valid token is present.
+
+| Mode | When active | How embeddings are generated |
+|---|---|---|
+| **Demo mode** | No token configured, or token validation failed | Locally, using a deterministic hash-based algorithm — no network request |
+| **API mode** | A valid Hugging Face token is stored | Via the Hugging Face Inference API using the `intfloat/multilingual-e5-small` model |
+
+You can tell which mode is active by looking at the **Motor** indicator in the search bar filter row:
+
+- **API (PatentSBERTa)** — live embeddings generated via Hugging Face (green badge)
+- **Local** — either no search has run yet (initial state), or demo mode is active and embeddings are generated in-browser
+- **Cache** — the embedding was served from the in-session cache; no API call was made
+- **ERROR - Usando Fallback Local** — the last API request failed; results use text-based keyword matching only
+
+---
+
+## Vectorization
+
+Vectorization is the process of generating an embedding vector for every patent in the database so that semantic search can compare them against your query.
+
+### When to vectorize
+
+You must vectorize the database at least once per session before running a semantic search. Embeddings are stored in component state and are lost when you reload the page.
+
+### How to vectorize
+
+Click **VECTORIZAR DATOS** in the top-right toolbar. A confirmation dialog shows the number of patents that will be processed. Confirm to start.
+
+While vectorization is in progress, the button label changes to `Vectorizando (N%)…` and displays a spinner. The percentage reflects how many patents have received an embedding out of the total in the database.
+
+The **Patentes Vectorizadas** stat card on the dashboard also shows the current count in the format `vectorized / total`.
+
+<Note>
+  Only patents that do not yet have an embedding are processed. If you click **VECTORIZAR DATOS** again after a partial run, only the remaining unvectorized patents are sent to the API.
+</Note>

@@ -1,0 +1,107 @@
+---
+title: "Hugging Face integration"
+description: "How DATA_PATENTS.AI uses the Hugging Face API to generate embeddings."
+keywords: ["hugging face", "API", "token", "embeddings", "multilingual-e5-small", "inference API"]
+---
+
+When demo mode is disabled, DATA_PATENTS.AI calls the Hugging Face Inference API to generate embeddings. This page explains the model used, how the request is structured, how to get a token, and what happens when the API fails.
+
+## The model
+
+DATA_PATENTS.AI uses [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) — a compact, multilingual sentence embedding model trained to produce semantically meaningful 384-dimensional vectors. It balances accuracy with inference speed, making it well-suited for interactive search.
+
+```js
+// src/services/huggingFace.js
+const MODEL_ID = "intfloat/multilingual-e5-small";
+```
+
+## The API request
+
+The app sends a `POST` request through a Vite proxy to avoid browser CORS restrictions.
+
+**Endpoint:** `/api/hf/models/intfloat/multilingual-e5-small`
+
+The Vite dev server proxies this path to `https://router.huggingface.co`, so the actual call never touches the browser's same-origin policy.
+
+**Request format:**
+
+```json
+{
+  "inputs": ["your search query here"],
+  "options": { "wait_for_model": true }
+}
+```
+
+The query is wrapped in an array to force the Inference API into Feature Extraction mode. Without the array, some model configurations return an error about missing sentence structure.
+
+**Request headers:**
+
+```http
+Authorization: Bearer <your-hf-token>
+Content-Type: application/json
+```
+
+<Note>
+  Your Hugging Face token is sent only in requests to the Hugging Face router endpoint (`/api/hf/...`). It is stored in your browser's local state and never sent to any other server.
+</Note>
+
+## Response formats
+
+The app handles two response shapes that the Hugging Face router may return:
+
+**OpenAI-compatible format:**
+
+```json
+{
+  "data": [
+    { "embedding": [0.0231, -0.1402, 0.0887, "..."] }
+  ]
+}
+```
+
+**Direct array format:**
+
+```json
+[0.0231, -0.1402, 0.0887, "..."]
+```
+
+The app checks for the `data[0].embedding` shape first, then falls back to accepting a top-level array of numbers.
+
+## Getting a token
+
+<Steps>
+  <Step title="Sign in to Hugging Face">
+    Go to [huggingface.co](https://huggingface.co) and sign in or create a free account.
+  </Step>
+  <Step title="Open the token settings">
+    Navigate to **Settings → Access Tokens** (`huggingface.co/settings/tokens`).
+  </Step>
+  <Step title="Create a Read token">
+    Click **New token**, give it a name, set the role to **Read**, and click **Generate**.
+  </Step>
+  <Step title="Copy the token into the app">
+    In DATA_PATENTS.AI, click the gear icon to open the settings modal (**Configuración Inicial**). Paste the token into the **Access Token (Read)** field and click **Conectar y Continuar**. The app validates the token immediately before saving it.
+  </Step>
+</Steps>
+
+## Error handling
+
+### HTTP 503 — model cold start
+
+<Warning>
+  The first request after a period of model inactivity returns HTTP 503 while the model loads on Hugging Face's infrastructure. This can take **20 or more seconds**. The app surfaces the message "El modelo se está cargando (Cold Start)... intenta en 20s." Wait and retry your search.
+</Warning>
+
+### HTTP 401 — invalid token
+
+A 401 response means your token is invalid or does not have read permissions. Check that the token was copied without trailing whitespace and that it was created with the **Read** role.
+
+### Other API errors
+
+On any unhandled API error, the app falls back to basic keyword matching and the **Motor** indicator changes to:
+
+```
+ERROR - Usando Fallback Local
+```
+
+Results returned in this state are based on simple text inclusion, not semantic similarity. Resolve the API error and re-run your search to restore vector-based results.

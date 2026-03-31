@@ -1,0 +1,74 @@
+---
+title: "How AI search works"
+description: "The vector embedding pipeline behind semantic patent search."
+keywords: ["embeddings", "semantic search", "cosine similarity", "vector search", "pipeline"]
+---
+
+When you search for a patent in DATA_PATENTS.AI, you're not running a keyword query. You're comparing the *meaning* of your description against the meaning of every patent in the database. This page explains how that works.
+
+## The pipeline
+
+<Steps>
+  <Step title="You type a natural language query">
+    You describe a technology or invention in plain language — for example, "flexible solar panel for wearable devices". The app passes this string to the embedding service.
+  </Step>
+  <Step title="The embedding model converts your query to a vector">
+    The text is sent to `intfloat/multilingual-e5-small` (or processed locally in demo mode). The model outputs a **384-dimensional vector** — an array of 384 floating-point numbers that encodes the semantic meaning of your query.
+
+    ```js
+    // Example: what the model returns
+    [0.0231, -0.1402, 0.0887, /* ... 381 more values */]
+    ```
+  </Step>
+  <Step title="Each patent's vector is retrieved">
+    Every patent in the database has a pre-computed embedding stored alongside it. When you click **VECTORIZAR DATOS**, the app generates these vectors once and keeps them in memory for the session. Patents that haven't been vectorized fall back to keyword matching.
+  </Step>
+  <Step title="Cosine similarity is computed for every patent">
+    The app computes cosine similarity between your query vector and each patent's vector:
+
+    ```js src/utils/math.js
+    export const cosineSimilarity = (vecA, vecB) => {
+        if (!vecA || !vecB || vecA.length !== vecB.length) return 0;
+
+        let dotProduct = 0;
+        let normA = 0;
+        let normB = 0;
+
+        for (let i = 0; i < vecA.length; i++) {
+            dotProduct += vecA[i] * vecB[i];
+            normA += vecA[i] * vecA[i];
+            normB += vecB[i] * vecB[i];
+        }
+
+        if (normA === 0 || normB === 0) return 0;
+        return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+    };
+    ```
+
+    The result is a score between -1 and 1. In practice, embedding vectors for text are non-negative, so scores range from 0 to 1. A score near **1** means the two texts are semantically very similar. A score near **0** means they are unrelated.
+  </Step>
+  <Step title="Results are ranked and filtered">
+    Patents are sorted by descending similarity score. The **Min Score** threshold you set filters out patents below that value — only patents whose score meets or exceeds the minimum are returned.
+  </Step>
+</Steps>
+
+## Keyword fallback for un-vectorized patents
+
+If a patent in the database has no embedding (i.e., it was imported after the last vectorization run), the app scores it using keyword matching:
+
+- If the full combined text of title, abstract, and claims contains your exact query string → score `0.5`
+- For each individual word longer than 3 characters that appears in the text, an additional score of up to `0.4` is added proportionally to the number of matching words
+
+This fallback ensures no patent is silently excluded from results, but it's significantly less accurate than vector search. Re-run **VECTORIZAR DATOS** after importing new patents to restore full semantic coverage.
+
+## Query caching
+
+Calling the Hugging Face API on every keystroke would be slow and expensive. Instead, the app maintains an in-memory query cache. The first time you search for a phrase, the resulting embedding is stored. If you search the same phrase again in the same session, the cached vector is reused and the source indicator shows **Cache** instead of the model name.
+
+## Why semantic search outperforms keyword search for patents
+
+Similar inventions frequently use entirely different terminology. A patent for "photovoltaic cells on flexible substrate" and your query about "solar panels on bendable material" share almost no words, but their vector representations will be close in embedding space because both describe the same concept. Keyword search would miss this match entirely.
+
+<Info>
+  Multilingual embeddings also let you find patents across language boundaries. The `intfloat/multilingual-e5-small` model was trained on over 100 languages, so a query in English can surface semantically related patents whose abstracts are in French, German, Japanese, or other languages.
+</Info>

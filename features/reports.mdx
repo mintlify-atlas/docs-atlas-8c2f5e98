@@ -1,0 +1,97 @@
+---
+title: "Intelligence reports"
+description: "Generate analytical reports for selected patents. Covers keyword frequency, geographic distribution, assignee rankings, classification codes, and publication timelines."
+keywords: ["intelligence reports", "patent analysis", "CSV export", "keywords", "assignee", "timeline"]
+---
+
+The **Reportes de Inteligencia** view generates a multi-section analytical report from the patents you have selected in the search results. Each section answers a different analytical question about the selected set — from broad strategic metrics to individual patent abstracts.
+
+<Note>
+  Reports are generated from only the patents you have explicitly selected, not from all patents in the search results. You control the scope of each report by choosing which checkboxes to tick.
+</Note>
+
+## Selecting patents
+
+To include a patent in your report, check the **checkbox** in the top-left corner of its card in the search results list. The card border highlights in blue to confirm the selection. You can select patents across multiple searches during the same session — the selection set persists as you refine your query.
+
+To remove a patent from the report, uncheck its checkbox.
+
+Once you have selected at least one patent, open the **Reportes** view from the left sidebar. The header shows:
+
+> `Análisis de N patente(s) seleccionada(s)`
+
+## Exporting to CSV
+
+Click **Exportar CSV** at the top of the reports view to download a comma-separated file containing one row per selected patent. The file is named `patentes_seleccionadas_YYYY-MM-DD.csv` and includes these columns:
+
+| Column | Source field |
+|---|---|
+| `ID` | `patent.id` |
+| `Título` | `patent.title` |
+| `País` | Resolved from `patent.country` or derived from the patent ID |
+| `Asignatario` | `patent.assignee` |
+| `Fecha` | `patent.date` |
+| `Estado` | `patent.status` |
+
+The file downloads immediately in your browser. No server is involved.
+
+## Report sections
+
+### 1. Executive summary
+
+The executive summary card spans the full width and presents four key metrics at a glance:
+
+| Metric | What it shows |
+|---|---|
+| **Período** | The earliest and latest publication year in the selection (e.g., `2015–2023`) plus the total span in years |
+| **Principal Actor** | The assignee with the most patents in the selection and their patent count |
+| **Cobertura Geográfica** | The number of distinct countries represented |
+| **Actividad Promedio** | Average patents published per year across the selected time range |
+
+Below the metrics grid, the summary lists the top 5 keywords extracted from the titles and abstracts of the selected patents.
+
+### 2. Frequent keywords
+
+The **Palabras Clave Más Frecuentes** panel lists the top 10 keywords extracted from the titles and abstracts of selected patents. Spanish and English stopwords are removed before counting, and only words longer than 3 characters are considered.
+
+Each keyword appears with a rank number, a word count, and a horizontal bar whose width is proportional to the most frequent keyword in the list. The bars are rendered as a gradient from blue to purple.
+
+### 3. IPCR / CPC classification
+
+The **Clasificación IPCR / CPC** panel appears if any of your selected patents have `ipc` or `cpc` fields. It shows two groups:
+
+- **Principales Códigos IPCR** — up to 10 unique IPCR codes, each rendered as a blue monospace badge
+- **Principales Códigos CPC** — up to 10 unique CPC codes, each rendered as a purple monospace badge
+
+If none of the selected patents include classification codes, the panel displays an informational message explaining that `ipc` or `cpc` keys are required in the JSON data.
+
+### 4. Country distribution
+
+The **Distribución por País** panel shows the top 5 countries by patent count in the selection. Each country appears with its absolute count and its percentage of the total selected patents, rendered as a proportional bar.
+
+### 5. Top assignees
+
+The **Principales Asignatarios** panel lists the top 5 assignees by patent count in the selection. Each entry shows the assignee name and count, with a proportional green-to-teal bar.
+
+### 6. Publication timeline
+
+The **Línea de Tiempo de Publicaciones** panel spans the full width and shows a bar chart grouping selected patents by publication year. Each bar's height is proportional to the maximum year count. Hovering over a bar reveals the exact count for that year.
+
+### 7. Technical detail
+
+The **Detalle de Alta Protección y Alcance Técnico** panel spans the full width and lists each selected patent individually. For each patent you see:
+
+- A numbered label and the patent ID
+- The country of origin
+- The full patent title
+- The abstract text, presented as the claims and protection description
+
+This section is intended for close reading of the technical scope and protection language of each selected patent.
+
+## Empty state
+
+If you open the **Reportes** view without selecting any patents, the view shows an empty state prompt:
+
+> `Marca las casillas en los resultados de búsqueda para generar reportes personalizados`
+
+Return to the search results, select at least one patent, then come back to see the full report.

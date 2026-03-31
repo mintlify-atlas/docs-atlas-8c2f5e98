@@ -1,0 +1,113 @@
+---
+title: "Importing patents"
+description: "Add your own patent records to the in-session database."
+keywords: ["import patents", "JSON import", "patent database", "add patents", "custom dataset"]
+---
+
+You can extend the built-in patent dataset by importing a JSON file from your computer. Imported patents are appended to the current in-session list and are immediately available in search, the semantic map, and reports.
+
+## How to import
+
+<Steps>
+  <Step title="Open the database view">
+    Click **Base de Datos** in the left sidebar. The patent inventory table opens.
+  </Step>
+  <Step title="Click Importar JSON">
+    Click **Importar JSON** in the top-right toolbar. A file picker opens.
+  </Step>
+  <Step title="Select your file">
+    Choose a `.json` file from your computer. The file must contain a JSON array at the top level — not a single object or a wrapped structure.
+  </Step>
+  <Step title="Patents are appended">
+    The app reads and parses the file. If the top-level value is a valid array, every object in the array is appended to the existing in-memory database. The record count badge updates immediately.
+
+    If the file is not valid JSON, or if the top-level value is not an array, an alert appears:
+
+    > `El formato del JSON es incorrecto. Debe ser una lista de patentes.`
+
+    Fix the file and try again.
+  </Step>
+</Steps>
+
+<Warning>
+  Imported patents exist only for the current browser session. The platform does not write data to disk or localStorage. Refreshing the page removes all imported records and restores the original built-in dataset.
+</Warning>
+
+## File format requirements
+
+The file must be a **valid JSON array** of patent objects. The array can contain any number of records, including just one.
+
+**Required fields** — a patent without these cannot be meaningfully displayed:
+
+| Field | Type | Purpose |
+|---|---|---|
+| `id` | string | Primary key; used to construct the Google Patents link |
+| `title` | string | Shown as the card heading and in the database table |
+| `abstract` | string | Shown on the card; used in keyword fallback search |
+
+All other fields are optional. See [Patent data schema](/data/patent-schema) for the full list.
+
+## Minimal example
+
+The smallest valid import file:
+
+```json
+[
+  {
+    "id": "EP3456789A1",
+    "title": "Perovskite-based solar cell with enhanced stability",
+    "abstract": "A solar cell comprising a perovskite light-absorbing layer with a protective coating that extends operational lifetime under humid conditions."
+  }
+]
+```
+
+## Full example
+
+A complete record with all supported fields:
+
+```json
+[
+  {
+    "id": "US10234567B2",
+    "title": "Transparent photovoltaic nanostructure for glass substrates",
+    "abstract": "A photovoltaic device comprising a nanostructured transparent conductive layer deposited on a glass substrate, enabling simultaneous light transmission and energy conversion.",
+    "assignee": "Acme Solar Corp",
+    "date": "2021-03-15",
+    "status": "Activo",
+    "tags": ["solar", "nanotech", "transparent"],
+    "country": "US",
+    "url": "https://patents.google.com/patent/US10234567B2/en",
+    "ipc": "H01L 31/042",
+    "cpc": "Y02E 10/547",
+    "claims": "1. A photovoltaic device comprising: a glass substrate; a nanostructured transparent conductive oxide layer deposited on the substrate..."
+  },
+  {
+    "id": "EP3456789A1",
+    "title": "Perovskite-based solar cell with enhanced stability",
+    "abstract": "A solar cell comprising a perovskite light-absorbing layer with a protective coating that extends operational lifetime under humid conditions.",
+    "assignee": "SolarTech GmbH",
+    "date": "2022-07-20",
+    "status": "Pendiente",
+    "tags": ["solar", "perovskite"],
+    "country": "EP"
+  }
+]
+```
+
+## Tips for best results
+
+<Tip>
+  Use the exact field names from the schema — `id`, `title`, `abstract`, `assignee`, and so on. The platform reads fields by name, so a field named `"ID"` or `"Patent_ID"` is silently ignored.
+</Tip>
+
+<Tip>
+  Use `"Activo"` or `"Pendiente"` for the `status` field. These are the two values the UI renders with colored badges (green and amber). Any other string renders with a grey badge.
+</Tip>
+
+<Tip>
+  Add `tags` to your records to improve clustering in the semantic map. Patents that share tags tend to appear closer together on the map, making thematic groupings easier to read.
+</Tip>
+
+<Info>
+  After importing, run **Vectorizar DB** to generate embeddings for your new patents. Until you do, the platform falls back to keyword-based scoring for those records, which is less accurate than vector similarity. See [How AI search works](/ai/how-it-works) for details on the fallback behavior.
+</Info>

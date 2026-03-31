@@ -1,0 +1,80 @@
+---
+title: "Patent database"
+description: "Browse and manage the full patent inventory. Import new patents, clear the in-session database, and trigger vectorization directly from the database view."
+keywords: ["patent database", "import JSON", "vectorize", "database management", "patent inventory"]
+---
+
+The **Base de Datos Maestra** view gives you a table of every patent currently loaded in the platform. From here you can add records, remove records, and prepare embeddings for semantic search — all without leaving the browser.
+
+To open the database view, click **Base de Datos** in the left sidebar.
+
+## Table columns
+
+The inventory table has five columns:
+
+| Column | Description |
+|---|---|
+| **ID** | The patent identifier, displayed in a monospace font |
+| **Título** | The full patent title |
+| **Asignado a** | The patent assignee (company or individual) |
+| **Tags** | Up to two topic tags displayed as small badges |
+| **Estado** | The current status of the patent |
+
+### Status values
+
+| Status | Color |
+|---|---|
+| `Activo` | Green |
+| `Pendiente` | Amber |
+| Any other value | Slate |
+
+## Record count badge
+
+The top-right area of the database header shows a count badge — for example, `48 registros` — indicating the exact number of patent records currently in the in-memory state. The count updates immediately after any import or clear operation.
+
+## Importing patents
+
+Click **Importar JSON** to open a file picker and select a `.json` file from your computer. The file must contain a **JSON array** of patent objects at the top level.
+
+```json
+[
+  {
+    "id": "US10123456",
+    "title": "Transparent photovoltaic nanostructure",
+    "abstract": "A photovoltaic device comprising ...",
+    "assignee": "Acme Solar Corp",
+    "date": "2021-03-15",
+    "status": "Activo",
+    "country": "US",
+    "tags": ["solar", "nanotech"]
+  }
+]
+```
+
+If the file parses successfully and the top-level value is an array, the imported records are appended to the existing list. If the file is not valid JSON, or if the top-level value is an object rather than an array, an error alert appears:
+
+> `El formato del JSON es incorrecto. Debe ser una lista de patentes.`
+
+<Warning>
+  Imported patents are added only to the current in-session state. They are not written to disk or any persistent store. Refreshing the page removes all imported records.
+</Warning>
+
+## Clearing the database
+
+Click **Borrar Todo** to remove all patents from the current in-session state. The table becomes empty immediately and the record count drops to `0 registros`.
+
+<Warning>
+  Clearing the database removes all patent records from memory for the current session. This cannot be undone without re-importing your data. Refreshing the page will reload the original built-in patent dataset, but any data you imported manually will be lost unless you still have the source file.
+</Warning>
+
+## Vectorizing the database
+
+Click **Vectorizar DB** to generate embeddings for every patent that does not yet have one. This calls the same vectorization flow as the **VECTORIZAR DATOS** button in the main toolbar: it sends each unvectorized patent's title and abstract to the Hugging Face inference API and stores the returned embedding in memory.
+
+While vectorization is running, the button shows a spinner and the label `Vectorizando...`. The button is disabled during this process to prevent concurrent requests.
+
+<Info>
+  Only patents without an existing `embedding` field are processed. Patents that already have embeddings are skipped, so it is safe to click **Vectorizar DB** multiple times — only new or unprocessed records are updated.
+</Info>
+
+A valid Hugging Face API token must be configured before vectorization can run. If no token is set, the settings modal opens automatically.

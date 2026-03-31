@@ -1,0 +1,83 @@
+{
+  "projectType": "saas",
+  "projectName": "DATA_PATENTS.AI",
+  "projectDescription": "An AI-powered patent semantic search and intelligence platform built with React and Vite, enabling users to discover, analyze, and report on patents using vector embeddings and cosine similarity.",
+  "theme": "luma",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#60A5FA",
+  "darkColor": "#1E3A5F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/semantic-search",
+              "features/semantic-map",
+              "features/database",
+              "features/reports"
+            ]
+          },
+          {
+            "group": "AI & Embeddings",
+            "pages": [
+              "ai/how-it-works",
+              "ai/huggingface-integration",
+              "ai/local-demo-mode"
+            ]
+          },
+          {
+            "group": "Data & Patents",
+            "pages": [
+              "data/patent-schema",
+              "data/importing-patents",
+              "data/country-analysis"
+            ]
+          },
+          {
+            "group": "Deployment & Troubleshooting",
+            "pages": [
+              "deployment",
+              "troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Semantic patent search using vector embeddings and cosine similarity",
+    "Interactive semantic cluster map for visualizing patent relationships",
+    "Full patent database with JSON import/export capabilities",
+    "AI-powered vectorization using Hugging Face multilingual-e5-small model",
+    "Intelligence reports with keyword analysis, country distribution, and timeline",
+    "Local demo mode with deterministic embeddings (no API required)",
+    "Patent selection and CSV export for reporting",
+    "Country-based patent analysis with geographic distribution"
+  ],
+  "publicApiSurface": [
+    "getEmbeddings(text, token) — generates embeddings via Hugging Face API",
+    "validateToken(token) — validates a Hugging Face API token",
+    "generateLocalEmbedding(text) — generates local demo embeddings (384-dim)",
+    "useSemanticSearch(initialPatents) — React hook for semantic search state",
+    "search(query, token, minScore) — executes a semantic search",
+    "resetSearch() — resets search results to the full patent list",
+    "TokenProvider — React context provider for HF token state",
+    "useToken() — React hook to access token context",
+    "DatabaseView — patent inventory table with import/export",
+    "SemanticMap — interactive 2D cluster visualization",
+    "ReportsView — analytics dashboard for selected patents",
+    "PatentCard — individual patent result card with similarity score",
+    "CountryAnalysis — geographic distribution modal"
+  ]
+}

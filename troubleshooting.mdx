@@ -1,0 +1,128 @@
+---
+title: "Troubleshooting"
+description: "Solutions to common problems"
+---
+
+<AccordionGroup>
+  <Accordion title="npm: command not found" icon="circle-xmark">
+    Node.js is not installed or is not on your `PATH`.
+
+    Install Node.js 16 or later from [nodejs.org](https://nodejs.org). After installation, open a new terminal and confirm:
+
+    ```bash
+    node --version
+    npm --version
+    ```
+
+    Both commands should return a version number. If you use a version manager such as `nvm`, make sure to run `nvm use` in the project directory before running any `npm` commands.
+  </Accordion>
+
+  <Accordion title="Port 5173 is already in use" icon="plug">
+    Vite is configured with `strictPort: true`, so it will not automatically fall back to another port if 5173 is taken.
+
+    Find and stop the process using that port:
+
+    ```bash
+    # macOS / Linux
+    lsof -ti :5173 | xargs kill
+
+    # Windows (PowerShell)
+    Get-Process -Id (Get-NetTCPConnection -LocalPort 5173).OwningProcess | Stop-Process
+    ```
+
+    Then start the dev server again:
+
+    ```bash
+    npm run dev
+    ```
+
+    <Tip>
+      This usually means a previous `npm run dev` session is still running in another terminal. Check your open terminal windows before using the commands above.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="CORS errors in the browser console" icon="lock">
+    Requests to `router.huggingface.co` are blocked by the browser's same-origin policy when the app is not served through the Vite dev server.
+
+    <Warning>
+      You must run the app with `npm run dev`. Do **not** open `index.html` directly in your browser (e.g. by double-clicking the file). File-protocol origins (`file://`) bypass the Vite proxy and cause every API request to fail with a CORS error.
+    </Warning>
+
+    Start the dev server:
+
+    ```bash
+    npm run dev
+    ```
+
+    Then open `http://localhost:5173` in your browser. The Vite proxy rewrites `/api/hf/*` requests to `https://router.huggingface.co`, which avoids the CORS restriction.
+
+    If you see CORS errors in a **production** deployment, your hosting environment may be blocking outbound requests to Hugging Face. The Vite proxy is not available in production builds.
+  </Accordion>
+
+  <Accordion title="HTTP 401 Unauthorized" icon="key">
+    Your Hugging Face API token is missing, expired, or does not have the required permissions.
+
+    1. Log in to [huggingface.co](https://huggingface.co) and go to **Settings → Access Tokens**.
+    2. Create a new token with at least **read** scope.
+    3. Copy the token and paste it into the token field in the DATA_PATENTS.AI interface.
+    4. Retry the operation.
+
+    <Note>
+      Tokens beginning with `hf_` are user tokens. Tokens beginning with `api_` are organization tokens. Both formats are accepted.
+    </Note>
+  </Accordion>
+
+  <Accordion title="HTTP 503 / model is loading (cold start)" icon="clock">
+    Hugging Face Inference API endpoints on the free tier are shut down after a period of inactivity. The first request after a cold start returns a 503 while the model container starts up.
+
+    Wait approximately 20 seconds, then retry your request. The model will be ready once the container has fully initialized. Subsequent requests in the same session will respond without this delay.
+
+    <Tip>
+      If 503 errors persist beyond 30 seconds, check the [Hugging Face status page](https://status.huggingface.co) for ongoing incidents.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Search returns no results" icon="magnifying-glass">
+    Two common causes:
+
+    **Similarity threshold is too high.** The similarity slider filters out results below the configured score. Lower the slider value to allow less similar matches through.
+
+    **Embeddings have not been generated.** Semantic search requires vector embeddings computed from your imported data. If you imported data but skipped the vectorization step, the search index is empty.
+
+    Run **VECTORIZAR DATOS** from the main interface to generate embeddings for all imported records, then retry your search.
+  </Accordion>
+
+  <Accordion title="Data disappears after refreshing the page" icon="rotate-right">
+    DATA_PATENTS.AI stores all patent data in memory only. There is no persistent storage — no database, no `localStorage`, and no file system writes.
+
+    Refreshing the page clears all imported data and generated embeddings. You must re-import your dataset and run **VECTORIZAR DATOS** at the start of each browser session.
+
+    <Note>
+      This is by design for the current version. If persistent storage is important for your workflow, consider exporting your data before closing the tab.
+    </Note>
+  </Accordion>
+
+  <Accordion title="node_modules not found / module errors on startup" icon="folder-open">
+    Dependencies have not been installed yet, or the `node_modules` directory was deleted.
+
+    Run the install command from the project root:
+
+    ```bash
+    npm install
+    ```
+
+    After installation completes, start the dev server:
+
+    ```bash
+    npm run dev
+    ```
+
+    If you still see errors after installing, try clearing the npm cache and reinstalling:
+
+    ```bash
+    npm cache clean --force
+    rm -rf node_modules package-lock.json
+    npm install
+    ```
+  </Accordion>
+</AccordionGroup>

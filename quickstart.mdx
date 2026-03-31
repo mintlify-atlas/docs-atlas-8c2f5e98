@@ -1,80 +1,94 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick start"
+description: "Get DATA_PATENTS.AI running locally in minutes."
+keywords: ["quickstart", "install", "setup", "npm", "vite", "hugging face"]
 ---
 
-## Get started in three steps
+<Steps>
+  <Step title="Prerequisites">
+    You need **Node.js 16 or later** installed on your machine. To verify your version, run:
 
-Get your documentation site running locally and make your first customization.
+    ```bash
+    node --version
+    ```
 
-### Step 1: Set up your local environment
+    You should see `v16.0.0` or higher. If Node.js is not installed, download the LTS release from [nodejs.org](https://nodejs.org).
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Get the project">
+    Clone the repository or download the source archive:
 
-### Step 2: Deploy your changes
+    ```bash
+    git clone https://github.com/mafab9125/Data_Patents_AI_V2.git
+    cd Data_Patents_AI_V2
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Install dependencies">
+    Install the project's dependencies with your preferred package manager:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    <CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash npm
+    npm install
+    ```
 
-### Step 3: Go live
+    ```bash yarn
+    yarn install
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    </CodeGroup>
 
-## Next steps
+    This installs React 18, Vite 5, Tailwind CSS, Framer Motion, and all other required packages listed in `package.json`.
+  </Step>
 
-Now that you have your docs running, explore these key features:
+  <Step title="Start the development server">
+    Start the local dev server:
 
-<CardGroup cols={2}>
+    ```bash
+    npm run dev
+    ```
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    Vite binds to port `5173` and opens the app at `http://localhost:5173`. The server also sets up a proxy from `/api/hf` to `https://router.huggingface.co` to avoid CORS issues with the Hugging Face API.
+  </Step>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+  <Step title="Configure your Hugging Face token">
+    On the first run, click the gear icon in the top-right corner to open the **Configuración Inicial** modal. Paste your Hugging Face API token into the **Access Token (Read)** field and click **Conectar y Continuar**. The app validates the token immediately.
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    If you do not have a token yet:
+    1. Create a free account at [huggingface.co](https://huggingface.co).
+    2. Go to [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
+    3. Click **New token**, choose the **Read** role, and copy the token.
+    4. Paste it into the settings modal and save.
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    The token is saved to your browser's `localStorage` and reloaded automatically on future visits.
 
-</CardGroup>
+    <Note>
+      DATA_PATENTS.AI also runs in **demo mode** without a token. In demo mode, embeddings are generated locally using a deterministic algorithm so you can explore the interface immediately — no API key required.
+    </Note>
+  </Step>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+  <Step title="Vectorize the patent database">
+    Before you can run a semantic search, each patent needs an embedding vector. Click **VECTORIZAR DATOS** in the top-right toolbar. A progress indicator shows the percentage of patents processed (`Vectorizando (42%)…`).
+
+    Vectorization is a one-time step per session. Embeddings are cached in memory and reused for all subsequent searches until you refresh the page.
+  </Step>
+
+  <Step title="Run your first semantic search">
+    Type a description of a technology or invention into the search bar — for example, *"nanotechnology for transparent solar panels"* — and press **Enter** or click **Analizar**.
+
+    Results appear ranked by cosine similarity. Each patent card shows a percentage score representing how closely it matches your query.
+
+    <Tip>
+      Use the **Similitud Mínima** slider (0–90%, default 25%) below the search bar to filter out low-confidence matches. Raise the threshold to see only the most relevant patents; lower it to cast a wider net.
+    </Tip>
+  </Step>
+</Steps>
+
+## Available scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the local development server at `http://localhost:5173` |
+| `npm run build` | Build the app for production into the `dist/` directory |
+| `npm run preview` | Preview the production build locally before deploying |
